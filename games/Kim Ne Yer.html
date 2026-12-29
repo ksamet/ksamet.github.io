@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kim Ne Yer?</title>
+<meta name="claude:search" content="Çocuklar için Türkçe hayvan besleme oyunu. Çizgi hayvana doğru yiyecek seçilir, otçul, etçil ve hepçil bilgisi verilir. Animal diet game.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff6e6;--ink:#33241c;--panel:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#231a16;--ink:#fff1dc;--panel:#3b2d26;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#231a16;--ink:#fff1dc;--panel:#3b2d26;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Fredoka,system-ui,sans-serif;text-align:center}
+main{max-width:520px;margin:0 auto;padding:12px}
+header{display:flex;justify-content:space-between;align-items:center;font-size:1.1rem}
+h1{font-size:1.7rem;margin:4px 0}
+#stage{border-radius:28px;background:radial-gradient(circle at 50% 55%,#f4f36a 0 34%,#d4ee55 35% 52%,#a9df45 53%);padding:6px}
+#pet{width:min(100%,46vh);display:block;margin:0 auto}
+#msg{min-height:3.4em;margin:8px 0;font-size:1.15rem}
+#foods{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:var(--panel);border-radius:20px;padding:6px;box-shadow:0 5px 0 #0002}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #0002}
+button:focus-visible{outline:3px solid #e8492a;outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+button.yes{opacity:1;background:#a9df45;color:#24160f}
+button svg{width:100%;max-height:90px;display:block}
+#next{background:#e8492a;color:#fff;font-weight:600;width:100%;padding:13px;margin-top:14px;font-size:1.15rem}
+.eyes{animation:blink 4s infinite;transform-origin:120px 116px}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+.happy{animation:hop .5s 2}
+.no{animation:shake .45s}
+@keyframes hop{50%{transform:translateY(-12px)}}
+@keyframes shake{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><span id="step"></span><span id="score"></span></header>
+<h1 id="q"></h1>
+<div id="stage" role="button" tabindex="0" aria-label="Soruyu dinle"><svg id="pet" viewBox="0 0 240 240" role="img"></svg></div>
+<p id="msg" role="status"></p>
+<div id="foods"></div>
+<button id="next" hidden>Sıradaki hayvan</button>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const C=(x,y,r,f,e='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`;
+const E=(x,y,a,b,f,r=0)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" transform="rotate(${r} ${x} ${y})"/>`;
+const P=(d,f,e='')=>`<path d="${d}" fill="${f}" ${e}/>`;
+const L=(d,c,w)=>P(d,'none',`stroke="${c}" stroke-width="${w}" stroke-linecap="round"`);
+const both=s=>s+`<g transform="matrix(-1 0 0 1 240 0)">${s}</g>`;
+const body=c=>E(120,226,62,46,c)+E(120,232,34,36,'#fff5',0);
+const head=c=>E(120,128,74,68,c)+E(120,175,52,9,'#0000000d');
+const eyes=()=>`<g class="eyes">${both(E(94,116,19,22,'#fff')+E(96,119,12,15,'#21130f')+C(101,112,5,'#fff')+C(92,126,2.5,'#fff'))}</g>`+both(E(72,146,11,7,'#ff5d6c55')+L('M82 86q10-7 21-1','#3a2016',4));
+const mouth=(y=158)=>P(`M108 ${y}q12 3 24 0q-2 17-12 17t-12-17`,'#7a1f24')+E(120,y+12,7,4,'#ff7b85');
+const nose=(c='#5a2f1c')=>P('M110 143q10-6 20 0q-3 11-10 11t-10-11',c);
+const whisk=both(L('M78 152L50 147M78 161L52 164','#3a2016',2.5));
+
+function mane(){let s='';for(let i=0;i<16;i++){const a=i*Math.PI/8;s+=C(120+78*Math.cos(a),125+76*Math.sin(a),24,i%2?'#8a3b16':'#a94d1c')}return s+C(120,125,84,'#8a3b16')}
+
+const animals=[
+{n:'Aslan',food:'et',type:'etçil',art:()=>body('#f29a2e')+mane()+both(C(68,72,21,'#f7a835')+C(68,72,11,'#ffd37a'))+head('#f7a835')+E(120,157,35,27,'#ffd998')+eyes()+nose()+mouth()+whisk},
+{n:'Tavşan',food:'havuç',type:'otçul',art:()=>body('#c9c5d6')+both(E(88,50,20,54,'#dcd8e8',-10)+E(88,52,9,38,'#ffa9bd',-10))+head('#dcd8e8')+E(120,160,34,24,'#fff')+eyes()+nose('#e9647f')+mouth()+P('M113 158h14v10h-14z','#fff')+whisk},
+{n:'Panda',food:'bambu',type:'ağırlıklı olarak bambu yiyen bir hayvan',art:()=>body('#2b2a30')+both(C(62,70,27,'#2b2a30'))+head('#fbfaf5')+both(E(91,118,27,32,'#2b2a30',30))+eyes()+nose('#21130f')+mouth()},
+{n:'Maymun',food:'muz',type:'hepçil',art:()=>body('#8b5130')+both(C(44,124,29,'#8b5130')+C(44,124,16,'#f3bd8b'))+head('#8b5130')+both(C(96,115,32,'#f8cda0'))+E(120,156,48,31,'#f8cda0')+eyes()+nose()+mouth()},
+{n:'Kedi',food:'balık',type:'etçil',art:()=>body('#7d8aa3')+both(P('M54 100L58 34L110 68Z','#8e9bb5')+P('M66 82L68 50L94 68Z','#ffa9bd'))+head('#8e9bb5')+E(120,160,32,22,'#fff')+eyes()+nose('#e9647f')+mouth()+whisk},
+{n:'İnek',food:'ot',type:'otçul',art:()=>body('#f7f3ea')+both(P('M80 70Q56 54 62 30Q78 52 100 62Z','#e8c27a')+E(40,100,29,15,'#f7f3ea',20))+head('#f7f3ea')+P('M140 63q48 12 52 62q-30 8-48-14t-4-48','#4a362e')+eyes()+E(120,168,52,32,'#ffb3bd')+both(E(101,160,6,9,'#a84d60'))+mouth(172)},
+{n:'Fare',food:'peynir',type:'hepçil',art:()=>body('#a8a4ad')+both(C(56,68,40,'#b9b5be')+C(56,68,26,'#ffb3bd'))+head('#b9b5be')+E(120,158,32,23,'#e9e6ee')+eyes()+nose('#e9647f')+mouth()+whisk},
+{n:'Ayı',food:'bal',type:'hepçil',art:()=>body('#9a5b2c')+both(C(62,72,26,'#a96732')+C(62,72,13,'#e8ae72'))+head('#a96732')+E(120,158,38,29,'#efc08a')+eyes()+nose('#3a2016')+mouth()},
+{n:'Köpek',food:'kemik',type:'hepçil',art:()=>body('#d99a55')+head('#e5ab66')+E(120,160,38,29,'#fff0d6')+eyes()+both(E(48,108,21,48,'#8a5228',22))+nose('#21130f')+mouth()},
+{n:'Sincap',food:'fındık',type:'hepçil',art:()=>E(192,150,38,78,'#b9561f',18)+E(196,135,18,48,'#e07c38',18)+body('#d56b2a')+both(P('M58 100L56 32L106 68Z','#d56b2a')+P('M67 80L66 49L91 68Z','#ffd0a0'))+head('#e07c38')+both(E(92,160,34,24,'#fff0d6'))+eyes()+nose()+mouth()+P('M112 158h16v11h-16z','#fff')},
+{n:'Koala',food:'okaliptüs',type:'otçul',art:()=>body('#939ba6')+both(C(52,86,37,'#a7afba')+C(52,86,22,'#f1e6ea'))+head('#a7afba')+eyes()+mouth(167)+E(120,147,17,23,'#35303a')},
+{n:'Kurbağa',food:'sinek',type:'etçil',art:()=>body('#4fae3c')+both(C(92,108,37,'#62c446'))+E(120,148,84,52,'#62c446')+eyes()+both(C(112,146,3,'#24591c'))+L('M74 164Q120 200 166 164','#24591c',5)},
+{n:'Tavuk',food:'mısır',type:'hepçil',art:()=>body('#f4efe2')+C(98,60,17,'#e8392f')+C(121,49,21,'#e8392f')+C(145,62,16,'#e8392f')+head('#fffaf0')+eyes()+E(120,172,11,19,'#e8392f')+P('M98 147L120 134L142 147L120 170Z','#ffa41f')+L('M101 149h38','#c9730a',3)},
+{n:'Zürafa',food:'yaprak',type:'otçul',art:()=>body('#f6c243')+both(L('M98 70L88 26','#d99b2b',11)+C(88,25,13,'#8a4b16')+E(43,98,28,14,'#f6c243',25))+head('#f6c243')+C(120,82,13,'#b8701f')+C(68,164,11,'#b8701f')+C(174,158,14,'#b8701f')+E(120,166,45,31,'#ffe3a1')+eyes()+both(E(105,154,4,6,'#8a4b16'))+mouth(170)},
+{n:'Penguen',food:'balık',type:'etçil',art:()=>body('#27384f')+head('#27384f')+both(E(97,122,34,44,'#fff'))+E(120,163,48,30,'#fff')+eyes()+P('M101 148Q120 136 139 148L120 169Z','#ff9d1f')},
+{n:'Domuz',food:'elma',type:'hepçil',art:()=>body('#f58fa3')+both(P('M56 98L50 38L106 66Z','#f58fa3')+P('M65 80L62 53L89 68Z','#d9607c'))+head('#ffa6b8')+eyes()+mouth(174)+E(120,157,31,22,'#f27f99')+both(E(109,157,5,8,'#9c3b55'))}
+];
+const foods={
+'et':P('M14 52C8 24 44 10 66 20S92 56 70 70S22 78 14 52','#b8323a','stroke="#f6e3d3" stroke-width="6"')+C(62,42,9,'#f6e3d3')+L('M26 44q14 8 26-2M32 62q10-8 24-2','#f6b9a8',3),
+'havuç':P('M30 38Q48 24 62 40L22 86Q14 90 16 80Z','#f57c1f')+L('M34 52l12 8M26 66l9 6','#c85a0a',3)+L('M50 34L54 8M54 36L76 14M58 40L86 36','#3f9b35',8),
+'bambu':L('M34 88L48 8M60 88L68 18','#5da832',13)+L('M32 62h13M39 34h13M57 56h13','#2f6e1d',4)+E(72,22,18,7,'#7cc943',-25)+E(24,24,18,7,'#7cc943',35),
+'muz':P('M20 16Q26 68 84 66Q62 92 34 76Q8 56 20 16','#ffd32a')+L('M20 16l-2-9','#6b4a12',8)+L('M26 40q10 30 48 34','#e0a800',3),
+'balık':P('M66 50L90 28V72Z','#2d8fd6')+E(42,50,34,23,'#48b0ee')+C(26,44,6,'#fff')+C(25,44,3,'#111')+L('M44 36q10 14 0 28','#1b6fb0',3),
+'ot':L('M50 88Q46 40 26 18M50 88Q52 40 52 10M50 88Q58 44 78 20M46 88Q30 58 10 50M54 88Q68 60 90 52','#3f9b35',7),
+'peynir':P('M10 46L70 18L90 46V76H10Z','#ffc928')+P('M10 46L70 18L90 46Z','#ffe37a')+C(30,62,7,'#e0a100')+C(62,56,5,'#e0a100')+C(70,69,4,'#e0a100'),
+'bal':E(50,58,34,30,'#e79a1c')+P('M24 30h52v10H24z','#8a4b16')+P('M22 34h56q-4 18-10 6t-12 2t-12-2t-10 6t-12-12','#ffd04a')+E(50,62,18,13,'#fff3cf'),
+'kemik':L('M28 66L72 30','#e9dcc0',17)+C(18,62,12,'#e9dcc0')+C(31,77,12,'#e9dcc0')+C(69,19,12,'#e9dcc0')+C(82,34,12,'#e9dcc0'),
+'fındık':E(50,58,27,31,'#b9742f')+P('M18 42Q50 2 82 42Q50 54 18 42','#70451f')+L('M50 22l5-13','#70451f',6),
+'okaliptüs':L('M24 90Q52 56 74 8','#7a6a45',4)+E(30,58,23,9,'#6fae93',35)+E(72,54,23,9,'#85c2a6',-40)+E(44,30,22,9,'#85c2a6',40)+E(82,24,18,8,'#6fae93',-35),
+'sinek':E(32,36,23,14,'#bfe3ff',35)+E(68,36,23,14,'#bfe3ff',-35)+E(50,58,17,25,'#3b3942')+C(42,40,8,'#d8362a')+C(58,40,8,'#d8362a'),
+'mısır':E(50,44,21,39,'#ffd42a')+L('M41 18v50M51 10v62M61 18v50M32 30h36M30 46h40M32 62h36','#e2a500',2)+P('M50 92Q12 76 20 34Q34 66 50 72Q66 66 80 34Q88 76 50 92','#4f9e36'),
+'yaprak':P('M14 80Q10 22 86 12Q84 82 14 80','#54b23c')+L('M10 86L66 34M36 62V42M48 50h22','#2f7a24',4),
+'elma':P('M50 32C76 14 96 46 80 72Q66 96 50 84Q34 96 20 72C4 46 24 14 50 32','#e5352f')+L('M50 32q-2-16 8-22','#70451f',5)+E(68,20,13,7,'#54b23c',-20)
+};
+const also={Aslan:'balık',Tavşan:'ot yaprak elma',Panda:'ot yaprak elma okaliptüs',Maymun:'elma fındık yaprak mısır',Kedi:'et',İnek:'yaprak mısır elma havuç',Fare:'fındık mısır elma havuç muz et',Ayı:'balık et elma fındık muz havuç mısır ot',Köpek:'et balık havuç elma peynir',Sincap:'mısır elma',Koala:'yaprak',Tavuk:'ot sinek elma peynir yaprak',Zürafa:'ot elma havuç okaliptüs',Domuz:'mısır havuç muz fındık ot et balık peynir yaprak'};
+const svg=f=>`<svg viewBox="0 0 100 96" aria-hidden="true">${foods[f]}</svg>`;
+const mix=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+let order,i,score,miss;
+
+function start(){order=mix(animals);i=score=0;show()}
+function show(){
+  const a=order[i];miss=false;
+  $('stage').hidden=false;$('next').hidden=true;
+  $('step').textContent=`Hayvan ${i+1} / ${order.length}`;
+  $('score').textContent=`⭐ ${score}`;
+  $('q').textContent=`${a.n} ne yer?`;
+  $('msg').textContent='🔊 Dinlemek için hayvana dokun, sonra yiyeceği seç.';
+  $('pet').setAttribute('class','');$('pet').setAttribute('aria-label',a.n);
+  $('pet').innerHTML=a.art();
+  const opts=mix([a.food,...mix(Object.keys(foods).filter(f=>f!==a.food&&!(also[a.n]||'').split(' ').includes(f))).slice(0,2)]);
+  $('foods').innerHTML='';
+  opts.forEach(f=>{
+    const b=document.createElement('button');
+    b.innerHTML=svg(f)+f;
+    b.onclick=()=>feed(f,b,a);
+    $('foods').append(b);
+  });
+}
+function feed(f,b,a){
+  const pet=$('pet');pet.setAttribute('class','');void pet.getBoundingClientRect();
+  if(f!==a.food){
+    miss=true;b.disabled=true;pet.setAttribute('class','no');
+    $('msg').textContent='Hmm, bu değil. Bir daha dene!';return;
+  }
+  [...$('foods').children].forEach(x=>x.disabled=true);
+  b.className='yes';pet.setAttribute('class','happy');
+  if(!miss)score++;
+  $('score').textContent=`⭐ ${score}`;
+  $('msg').textContent=`Afiyet olsun! ${a.n} ${a.type.startsWith('ağır')?a.type:a.type+' bir hayvandır'}.`;
+  $('next').textContent=i===order.length-1?'Sonucu gör':'Sıradaki hayvan';
+  $('next').hidden=false;
+}
+$('next').onclick=()=>{
+  if(i>=order.length){start();return}
+  if(++i<order.length){show();return}
+  $('q').textContent='Herkes doydu! 🎉';
+  $('msg').textContent=`${order.length} hayvandan ${score} tanesini ilk denemede bildin.`;
+  $('foods').innerHTML='';$('stage').hidden=true;$('step').textContent='';
+  $('next').textContent='Tekrar oyna';
+};
+function speak(){
+  if(!('speechSynthesis' in window)){$('msg').textContent='Bu tarayıcı sesli okumayı desteklemiyor.';return}
+  const u=new SpeechSynthesisUtterance($('q').textContent);
+  u.lang='tr-TR';u.rate=.9;
+  const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('tr'));
+  if(v)u.voice=v;
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+$('stage').onclick=speak;
+$('stage').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();speak()}};
+if('speechSynthesis' in window)speechSynthesis.getVoices();
+start();
+</script>
+</body>
+</html>
